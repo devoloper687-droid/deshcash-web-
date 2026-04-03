@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>দেশCash - লগইন</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #008080; --secondary: #006666; --bg: #f5f6fa; --white: #fff; --error: #e74c3c; --success: #27ae60; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Hind Siliguri', sans-serif; }
+        body { background: var(--bg); display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 15px; }
+        .auth-card { background: var(--white); padding: 25px; border-radius: 20px; width: 100%; max-width: 420px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .auth-title { text-align: center; color: var(--primary); margin-bottom: 20px; font-size: 22px; font-weight: 700; }
+        
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; font-size: 13px; margin-bottom: 5px; font-weight: 600; color: #444; }
+        .form-group input { width: 100%; padding: 12px; border: 1.5px solid #ddd; border-radius: 10px; outline: none; font-size: 14px; }
+        .form-group input:focus { border-color: var(--primary); }
+        
+        .btn { width: 100%; padding: 13px; background: var(--primary); color: white; border: none; border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 15px; margin-top: 8px; transition: 0.3s; }
+        .btn:hover { background: var(--secondary); }
+        .btn:disabled { background: #ccc; cursor: not-allowed; }
+        .btn-link { background: none; color: var(--primary); font-weight: 600; padding: 0; text-decoration: none; cursor: pointer; font-size: 13px; }
+        
+        .toggle-method { text-align: center; margin: 15px 0; font-size: 13px; color: #666; }
+        .toggle-method a { color: var(--primary); font-weight: 600; cursor: pointer; }
+        
+        #recaptcha-container { margin: 10px 0; min-height: 60px; }
+        .loader { display: none; text-align: center; margin: 10px 0; color: var(--primary); font-weight: 600; font-size: 14px; }
+        .message { padding: 10px; border-radius: 8px; margin: 10px 0; font-size: 13px; display: none; }
+        .message.success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .message.error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        
+        .auth-footer { text-align: center; margin-top: 20px; font-size: 13px; }
+        .auth-footer a { color: var(--primary); text-decoration: none; font-weight: 600; }
+        
+        .step { display: none; }
+        .step.active { display: block; }
+        
+        .forgot-pass { text-align: right; margin-top: 5px; }
+        .forgot-pass a { color: var(--primary); font-size: 12px; text-decoration: none; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="auth-card">
+    <div class="auth-title">🔐 দেশCash এ স্বাগতম</div>
+    
+    <div id="login-message" class="message"></div>
+    
+    <!-- ইমেইল লগইন -->
+    <div id="email-login-step" class="step active">
+        <div class="form-group">
+            <label><i class="fas fa-envelope"></i> ইমেইল এড্রেস</label>
+            <input type="email" id="login-email" placeholder="youremail@example.com">
+        </div>
+        <div class="form-group">
+            <label><i class="fas fa-lock"></i> পাসওয়ার্ড</label>
+            <input type="password" id="login-password" placeholder="••••••••">
+            <div class="forgot-pass"><a onclick="showPasswordReset()">পাসওয়ার্ড ভুলে গেছেন?</a></div>
+        </div>
+        <button class="btn" onclick="handleEmailLogin()">
+            <i class="fas fa-sign-in-alt"></i> ইমেইল দিয়ে লগইন করুন
+        </button>
+        
+        <div class="toggle-method">
+            অথবা <a onclick="toggleToPhoneLogin()">📱 মোবাইল দিয়ে লগইন করুন</a>
+        </div>
+    </div>
+    
+    <!-- ফোন লগইন (Step 1) -->
+    <div id="phone-login-step1" class="step">
+        <div class="form-group">
+            <label><i class="fas fa-phone"></i> মোবাইল নাম্বার</label>
+            <input type="tel" id="login-phone" value="+8801" placeholder="+88017XXXXXXXX">
+        </div>
+        <div id="recaptcha-container"></div>
+        <button class="btn" id="phone-login-otp-btn" onclick="handlePhoneLoginSendOTP()">
+            <i class="fas fa-paper-plane"></i> ওটিপি পাঠান
+        </button>
+        
+        <div class="toggle-method">
+            <a onclick="toggleToEmailLogin()">✉️ ইমেইল দিয়ে লগইন করুন</a>
+        </div>
+    </div>
+    
+    <!-- ফোন ওটিপি ভেরিফাই (Step 2) -->
+    <div id="phone-login-step2" class="step">
+        <p style="text-align:center; margin-bottom:15px; font-size:14px;">
+            <strong id="login-otp-phone"></strong> এ ওটিপি পাঠানো হয়েছে
+        </p>
+        <div class="form-group">
+            <label><i class="fas fa-shield-alt"></i> ৬ ডিজিটের ওটিপি</label>
+            <input type="number" id="login-otp" placeholder="XXXXXX" style="text-align:center; font-size:18px; letter-spacing:5px;">
+        </div>
+        <button class="btn" onclick="handlePhoneLoginVerify()">
+            <i class="fas fa-check-circle"></i> লগইন করুন
+        </button>
+    </div>
+    
+    <!-- পাসওয়ার্ড রিসেট -->
+    <div id="password-reset-step" class="step">
+        <p style="font-size:13px; margin-bottom:15px; color:#666;">
+            আপনার রেজিস্টার্ড ইমেইল দিন, আমরা পাসওয়ার্ড রিসেট লিংক পাঠাব।
+        </p>
+        <div class="form-group">
+            <label><i class="fas fa-envelope"></i> ইমেইল এড্রেস</label>
+            <input type="email" id="reset-email" placeholder="youremail@example.com">
+        </div>
+        <button class="btn" onclick="handlePasswordReset()">
+            <i class="fas fa-key"></i> রিসেট লিংক পাঠান
+        </button>
+        <button class="btn btn-link" onclick="toggleToEmailLogin()" style="margin-top:10px;">
+            ← লগইন পেজে ফিরুন
+        </button>
+    </div>
+    
+    <div class="loader" id="login-loader"><i class="fas fa-spinner fa-spin"></i> প্রসেসিং...</div>
+    
+    <div class="auth-footer">
+        নতুন অ্যাকাউন্ট? <a href="register.html">📝 রেজিস্ট্রেশন করুন</a>
+    </div>
+</div>
+
+<!-- Firebase Scripts -->
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+
+<script>
+// Firebase Config
+const firebaseConfig = {
+    apiKey: "AIzaSyBWyJ6pj_86M_Rgorjb2_LFuSxulxfNHAs",
+    authDomain: "deshcash.firebaseapp.com",
+    databaseURL: "https://deshcash-default-rtdb.firebaseio.com",
+    projectId: "deshcash",
+    storageBucket: "deshcash.appspot.com",
+    appId: "1:835992747683:android:9d8ba9f9b9fbb449b28916"
+};
+
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.database();
+
+// ✅ ফিক্সড ফাংশন: ডোমেইন অটো-ডিটেক্ট করবে
+function getBaseUrl() {
+    const host = window.location.hostname;
+    if (host === 'localhost' || host === '127.0.0.1' || host === '') return 'http://localhost:5000';
+    return 'https://deshcash.page.gd';
+}
+
+let phoneConfirmationResult = null;
+let phoneForLogin = null;
+
+// পেজ টগল
+function toggleToPhoneLogin() {
+    document.querySelectorAll('.step').forEach(el => el.classList.remove('active'));
+    document.getElementById('phone-login-step1').classList.add('active');
+    hideMessage();
+}
+
+function toggleToEmailLogin() {
+    document.querySelectorAll('.step').forEach(el => el.classList.remove('active'));
+    document.getElementById('email-login-step').classList.add('active');
+    hideMessage();
+}
+
+function showPasswordReset() {
+    document.querySelectorAll('.step').forEach(el => el.classList.remove('active'));
+    document.getElementById('password-reset-step').classList.add('active');
+    hideMessage();
+}
+
+function showMessage(text, type) {
+    const msg = document.getElementById('login-message');
+    msg.textContent = text;
+    msg.className = `message ${type}`;
+    msg.style.display = 'block';
+    setTimeout(() => msg.style.display = 'none', 6000);
+}
+
+function hideMessage() {
+    document.getElementById('login-message').style.display = 'none';
+}
+
+function showLoader(show) {
+    document.getElementById('login-loader').style.display = show ? 'block' : 'none';
+}
+
+// ========== ইমেইল লগইন ==========
+async function handleEmailLogin() {
+    const email = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value;
+    
+    if (!email || !password) { showMessage("ইমেইল ও পাসওয়ার্ড দিন", "error"); return; }
+    
+    showLoader(true);
+    hideMessage();
+    
+    try {
+        const userCredential = await auth.signInWithEmailAndPassword(email, password);
+        const user = userCredential.user;
+        
+        // ইমেইল ভেরিফাইড কিনা চেক
+        if (user.email && !user.emailVerified) {
+            showMessage("⚠️ আপনার ইমেইল এখনো ভেরিফাই করা হয়নি। ইমেইল চেক করে ভেরিফাই লিংকে ক্লিক করুন।", "error");
+            await auth.signOut();
+            return;
+        }
+        
+        // লাস্ট লগইন আপডেট
+        await db.ref('users/' + user.uid + '/lastLogin').set(new Date().toISOString());
+        
+        showMessage("✅ লগইন সফল! হোম পেজে নিয়ে যাওয়া হচ্ছে...", "success");
+        localStorage.setItem('loggedInUser', user.uid);
+        
+        setTimeout(() => { window.location.href = "Home.html"; }, 1500);
+        
+    } catch (error) {
+        let msg = "লগইন ব্যর্থ: ";
+        if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') 
+            msg += "ভুল ইমেইল বা পাসওয়ার্ড।";
+        else if (error.code === 'auth/too-many-requests') 
+            msg += "অনেকবার চেষ্টা করেছেন। ১ মিনিট পর আবার চেষ্টা করুন।";
+        else msg += error.message;
+        showMessage(msg, "error");
+    } finally {
+        showLoader(false);
+    }
+}
+
+// ========== ফোন লগইন - ওটিপি পাঠানো ==========
+async function handlePhoneLoginSendOTP() {
+    const phone = document.getElementById('login-phone').value.trim();
+    
+    if (!phone.startsWith("+8801") || phone.length < 14) {
+        showMessage("সঠিক মোবাইল নাম্বার দিন", "error"); return; 
+    }
+    
+    showLoader(true);
+    hideMessage();
+    
+    try {
+        if (window.recaptchaVerifier) window.recaptchaVerifier.clear();
+        window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', {
+            'size': 'invisible',
+            'callback': () => {}
+        });
+        
+        phoneConfirmationResult = await auth.signInWithPhoneNumber(phone, window.recaptchaVerifier);
+        phoneForLogin = phone;
+        
+        document.getElementById('login-otp-phone').textContent = phone;
+        document.getElementById('phone-login-step1').classList.remove('active');
+        document.getElementById('phone-login-step2').classList.add('active');
+        
+        showMessage("✅ ওটিপি পাঠানো হয়েছে!", "success");
+        
+    } catch (error) {
+        showMessage("ওটিপি পাঠাতে সমস্যা: " + error.message, "error");
+        if (window.recaptchaVerifier) {
+            window.recaptchaVerifier.render().then(widgetId => grecaptcha.reset(widgetId));
+        }
+    } finally {
+        showLoader(false);
+    }
+}
+
+// ========== ফোন লগইন - ওটিপি ভেরিফাই ==========
+async function handlePhoneLoginVerify() {
+    const otp = document.getElementById('login-otp').value.trim();
+    if (otp.length !== 6) { showMessage("৬ ডিজিটের ওটিপি দিন", "error"); return; }
+    
+    showLoader(true);
+    hideMessage();
+    
+    try {
+        const result = await phoneConfirmationResult.confirm(otp);
+        const user = result.user;
+        
+        // ইউজার ডাটা চেক
+        const snapshot = await db.ref('users/' + user.uid).once('value');
+        if (!snapshot.exists()) {
+            showMessage("এই নাম্বারে কোনো অ্যাকাউন্ট নেই। প্রথমে রেজিস্ট্রেশন করুন।", "error");
+            await auth.signOut();
+            setTimeout(() => window.location.href = "register.html", 2000);
+            return;
+        }
+        
+        await db.ref('users/' + user.uid + '/lastLogin').set(new Date().toISOString());
+        showMessage("✅ লগইন সফল! হোম পেজে নিয়ে যাওয়া হচ্ছে...", "success");
+        localStorage.setItem('loggedInUser', user.uid);
+        setTimeout(() => { window.location.href = "Home.html"; }, 1500);
+        
+    } catch (error) {
+        showMessage("ভুল ওটিপি! আবার চেষ্টা করুন।", "error");
+    } finally {
+        showLoader(false);
+    }
+}
+
+// ========== পাসওয়ার্ড রিসেট (ডোমেইন ফিক্সড) ==========
+async function handlePasswordReset() {
+    const email = document.getElementById('reset-email').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showMessage("সঠিক ইমেইল দিন", "error"); return; 
+    }
+    
+    showLoader(true);
+    hideMessage();
+    
+    try {
+        // ✅ ফিক্সড URL: auth/unauthorized-continue-uri এরর আর আসবে না
+        await auth.sendPasswordResetEmail(email, {
+            url: getBaseUrl() + "/login.html",
+            handleCodeInApp: false
+        });
+        showMessage("✅ পাসওয়ার্ড রিসেট লিংক আপনার ইমেইলে পাঠানো হয়েছে। ইনবক্স ও স্প্যাম চেক করুন।", "success");
+        setTimeout(() => { toggleToEmailLogin(); document.getElementById('login-email').value = email; }, 3000);
+    } catch (error) {
+        let msg = "রিসেট লিংক পাঠাতে সমস্যা: ";
+        if (error.code === 'auth/user-not-found') msg += "এই ইমেইল দিয়ে কোনো অ্যাকাউন্ট নেই।";
+        else msg += error.message;
+        showMessage(msg, "error");
+    } finally {
+        showLoader(false);
+    }
+}
+
+// অটো লগইন চেক
+auth.onAuthStateChanged(user => {
+    if (user && localStorage.getItem('loggedInUser') === user.uid) {
+        window.location.href = "Home.html";
+    }
+});
+</script>
+
+</body>
+</html>

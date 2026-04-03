@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>দেশCash - ক্যাশব্যাক অফার</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #008080; --bg: #f5f6fa; --white: #fff; --shadow: 0 4px 12px rgba(0,0,0,0.08); --green: #27ae60; --orange: #f39c12; --red: #e74c3c; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Hind Siliguri', sans-serif; }
+        body { background: var(--bg); padding: 20px; min-height: 100vh; }
+        .container { max-width: 420px; margin: 0 auto; }
+        .header { display: flex; align-items: center; margin-bottom: 15px; }
+        .header h2 { color: var(--primary); font-size: 18px; margin-left: 10px; font-weight: 700; }
+        .back-btn { background: none; border: none; color: var(--primary); font-size: 18px; cursor: pointer; }
+        
+        .card { background: var(--white); padding: 15px; border-radius: 12px; box-shadow: var(--shadow); margin-bottom: 15px; }
+        .section-title { font-size: 16px; font-weight: 700; color: #333; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+        
+        .offer-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #eee; }
+        .offer-item:last-child { border: none; }
+        .offer-info { flex: 1; }
+        .offer-info h4 { font-size: 14px; color: #333; margin-bottom: 4px; }
+        .offer-info p { font-size: 12px; color: #666; }
+        .offer-badge { font-size: 10px; padding: 2px 6px; border-radius: 4px; background: #eee; color: #555; margin-top: 4px; display: inline-block; }
+        .offer-badge.active { background: #d4edda; color: #155724; }
+        .offer-badge.expired { background: #f8d7da; color: #721c24; }
+        .offer-badge.claimed { background: #fff3cd; color: #856404; }
+        
+        .btn { padding: 8px 14px; background: var(--primary); color: white; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+        .btn:disabled { background: #ccc; cursor: not-allowed; }
+        .btn-sm { padding: 6px 10px; font-size: 12px; }
+        
+        .msg { padding: 10px; border-radius: 8px; margin-bottom: 15px; display: none; font-size: 13px; }
+        .msg.success { background: #d4edda; color: #155724; }
+        .msg.error { background: #f8d7da; color: #721c24; }
+        .loader { text-align: center; color: var(--primary); display: none; margin: 10px 0; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <button class="back-btn" onclick="window.location.href='Home.html'"><i class="fas fa-arrow-left"></i></button>
+        <h2>🎁 ক্যাশব্যাক অফার</h2>
+    </div>
+
+    <div id="msg" class="msg"></div>
+    <div class="loader" id="loader"><i class="fas fa-circle-notch fa-spin"></i> লোড হচ্ছে...</div>
+
+    <div class="card">
+        <div class="section-title"><i class="fas fa-fire" style="color:#f39c12"></i> চলমান অফারসমূহ</div>
+        <div id="offers-list"></div>
+    </div>
+
+    <div class="card">
+        <div class="section-title"><i class="fas fa-history" style="color:var(--primary)"></i> আমার ক্লেইম করা ক্যাশব্যাক</div>
+        <div id="claimed-list">
+            <p style="text-align:center;color:#888;font-size:13px;padding:10px;">এখনো কোনো ক্যাশব্যাক ক্লেইম করা হয়নি</p>
+        </div>
+    </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+    apiKey: "AIzaSyBWyJ6pj_86M_Rgorjb2_LFuSxulxfNHAs",
+    authDomain: "deshcash.firebaseapp.com",
+    databaseURL: "https://deshcash-default-rtdb.firebaseio.com",
+    projectId: "deshcash",
+    storageBucket: "deshcash.appspot.com",
+    appId: "1:835992747683:android:9d8ba9f9b9fbb449b28916"
+};
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.database();
+
+let currentUser = null;
+let userClaims = {};
+
+auth.onAuthStateChanged(async user => {
+    if (!user || localStorage.getItem('loggedInUser') !== user.uid) return window.location.href = "login.html";
+    currentUser = user;
+    loadClaims();
+    loadOffers();
+});
+
+// 🔌 API কনফিগ (প্রোডাকশনে এডমিন প্যানেল থেকে ডাইনামিক লোড হবে)
+const API_CONFIG = { CASHBACK_URL: "https://api.partners.com/v1/cashback/validate" };
+
+async function loadOffers() {
+    document.getElementById('loader').style.display = 'block';
+    try {
+        const snap = await db.ref('cashback_offers').once('value');
+        const list = document.getElementById('offers-list');
+        list.innerHTML = '';
+        if (!snap.exists()) { list.innerHTML = '<p style="text-align:center;color:#888;font-size:13px;padding:10px;">বর্তমানে কোনো অফার নেই</p>'; return; }
+        
+        snap.forEach(child => {
+            const o = child.val();
+            const id = child.key;
+            const isClaimed = userClaims[id];
+            const isExpired = new Date(o.expiresAt) < new Date();
+            let status = isClaimed ? 'claimed' : (isExpired ? 'expired' : 'active');
+            let btnText = isClaimed ? '✅ ক্লেইমড' : (isExpired ? '⏰ শেষ' : 'ক্লেইম করুন');
+            let disabled = status !== 'active' ? 'disabled' : '';
+            
+            list.innerHTML += `
+                <div class="offer-item">
+                    <div class="offer-info">
+                        <h4>${o.title}</h4>
+                        <p>${o.desc} | শেষ: ${new Date(o.expiresAt).toLocaleDateString('bn-BD')}</p>
+                        <span class="offer-badge ${status}">${status === 'active' ? '🟢 সক্রিয়' : status === 'claimed' ? '🟡 ক্লেইমড' : '🔴 মেয়াদোত্তীর্ণ'}</span>
+                    </div>
+                    <button class="btn btn-sm ${disabled}" onclick="claimOffer('${id}', ${o.amount})" ${disabled}>${btnText}</button>
+                </div>`;
+        });
+    } catch (e) { console.error(e); } finally { document.getElementById('loader').style.display = 'none'; }
+}
+
+async function loadClaims() {
+    const snap = await db.ref(`claimed_cashbacks/${currentUser.uid}`).once('value');
+    userClaims = snap.val() || {};
+    const list = document.getElementById('claimed-list');
+    list.innerHTML = '';
+    if (Object.keys(userClaims).length === 0) { list.innerHTML = '<p style="text-align:center;color:#888;font-size:13px;padding:10px;">এখনো কোনো ক্যাশব্যাক ক্লেইম করা হয়নি</p>'; return; }
+    
+    Object.values(userClaims).reverse().forEach(c => {
+        list.innerHTML += `
+            <div class="offer-item">
+                <div class="offer-info">
+                    <h4>${c.title}</h4>
+                    <p>${new Date(c.claimedAt).toLocaleString('bn-BD')}</p>
+                </div>
+                <div style="color:var(--green); font-weight:700;">+৳${c.amount}</div>
+            </div>`;
+    });
+}
+
+async function claimOffer(offerId, amount) {
+    if (userClaims[offerId]) return showMessage("আপনি ইতিমধ্যে এই অফারটি ক্লেইম করেছেন", "error");
+    document.getElementById('loader').style.display = 'block';
+    
+    try {
+        // 🔌 ভেরিফিকেশন API কল (ঐচ্ছিক)
+        /*
+        const res = await fetch(API_CONFIG.CASHBACK_URL, {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({userId: currentUser.uid, offerId, amount})
+        });
+        const data = await res.json();
+        if(!data.success) throw new Error(data.message);
+        */
+
+        // ডাটাবেস আপডেট (Atomic)
+        await db.ref().update({
+            [`claimed_cashbacks/${currentUser.uid}/${offerId}`]: { title: "ক্যাশব্যাক অফার", amount, claimedAt: new Date().toISOString() },
+            [`transactions/${currentUser.uid}/${db.ref('transactions').push().key}`]: { type: 'cashback', amount, details: `Cashback: ${offerId}`, status: 'success', timestamp: new Date().toISOString() }
+        });
+
+        // ব্যালেন্স আপডেট
+        const balRef = db.ref(`users/${currentUser.uid}/balance`);
+        const current = (await balRef.once('value')).val() || 0;
+        await balRef.set(current + amount);
+
+        showMessage(`✅ ৳${amount} ক্যাশব্যাক সফলভাবে যোগ হয়েছে!`, "success");
+        userClaims[offerId] = true;
+        loadOffers();
+        loadClaims();
+    } catch (e) { showMessage(e.message || "ক্লেইম করতে সমস্যা হয়েছে", "error"); } finally { document.getElementById('loader').style.display = 'none'; }
+}
+
+function showMessage(t, type) { const m=document.getElementById('msg'); m.textContent=t; m.className=`msg ${type}`; m.style.display='block'; setTimeout(()=>m.style.display='none',4000); }
+</script>
+</body>
+</html>

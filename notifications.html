@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>দেশCash - নোটিফিকেশন</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root{--primary:#008080;--bg:#f5f6fa;--white:#fff;--shadow:0 4px 12px rgba(0,0,0,0.08)}
+        *{margin:0;padding:0;box-sizing:border-box;font-family:'Hind Siliguri',sans-serif}
+        body{background:var(--bg);padding:20px;min-height:100vh}
+        .container{max-width:420px;margin:0 auto}
+        .header{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}
+        .header h2{color:var(--primary);font-size:18px}
+        .back-btn{background:none;border:none;color:var(--primary);font-size:18px;cursor:pointer}
+        .notif-item{background:var(--white);padding:15px;border-radius:12px;margin-bottom:10px;box-shadow:var(--shadow);cursor:pointer;transition:0.2s}
+        .notif-item.unread{border-left:4px solid var(--primary);background:#f9f9f9}
+        .notif-item:hover{transform:translateY(-2px)}
+        .notif-title{font-weight:600;font-size:14px;margin-bottom:4px}
+        .notif-msg{font-size:13px;color:#555;line-height:1.4}
+        .notif-time{font-size:11px;color:#888;margin-top:6px}
+        .empty{text-align:center;padding:30px;color:#888;font-size:14px}
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <button class="back-btn" onclick="window.location.href='Home.html'"><i class="fas fa-arrow-left"></i></button>
+        <h2>🔔 নোটিফিকেশন</h2>
+        <button class="back-btn" onclick="clearAll()"><i class="fas fa-trash"></i></button>
+    </div>
+    <div id="notif-list"><div class="empty"><i class="fas fa-bell-slash" style="font-size:24px;margin-bottom:10px;display:block"></i>কোনো নোটিফিকেশন নেই</div></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig = { apiKey:"AIzaSyBWyJ6pj_86M_Rgorjb2_LFuSxulxfNHAs", authDomain:"deshcash.firebaseapp.com", databaseURL:"https://deshcash-default-rtdb.firebaseio.com", projectId:"deshcash", storageBucket:"deshcash.appspot.com", appId:"1:835992747683:android:9d8ba9f9b9fbb449b28916" };
+if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth(), db = firebase.database();
+
+auth.onAuthStateChanged(user=>{
+    if(!user||localStorage.getItem('loggedInUser')!==user.uid) return window.location.href="login.html";
+    
+    db.ref(`notifications/${user.uid}`).orderByChild('timestamp').on('value', snap=>{
+        const list = document.getElementById('notif-list');
+        list.innerHTML = '';
+        if(!snap.exists()){
+            list.innerHTML = `<div class="empty"><i class="fas fa-bell-slash" style="font-size:24px;margin-bottom:10px;display:block"></i>কোনো নোটিফিকেশন নেই</div>`;
+            return;
+        }
+        const notifs = [];
+        snap.forEach(c => notifs.push({key:c.key, ...c.val()}));
+        notifs.reverse().forEach(n=>{
+            const isUnread = !n.read;
+            list.innerHTML += `
+                <div class="notif-item ${isUnread?'unread':''}" onclick="markRead('${n.key}')">
+                    <div class="notif-title">${n.title||'সিস্টেম'}</div>
+                    <div class="notif-msg">${n.message}</div>
+                    <div class="notif-time">${new Date(n.timestamp).toLocaleString('bn-BD')}</div>
+                </div>`;
+        });
+    });
+});
+
+async function markRead(key){
+    const user = auth.currentUser;
+    if(!user) return;
+    await db.ref(`notifications/${user.uid}/${key}`).update({read:true});
+}
+
+async function clearAll(){
+    if(!confirm("সব নোটিফিকেশন মুছে ফেলবেন?")) return;
+    const user = auth.currentUser;
+    if(user) await db.ref(`notifications/${user.uid}`).remove();
+}
+</script>
+</body>
+</html>

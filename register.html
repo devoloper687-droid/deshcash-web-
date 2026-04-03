@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>দেশCash - রেজিস্ট্রেশন</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #008080; --secondary: #006666; --bg: #f5f6fa; --white: #fff; --error: #e74c3c; --success: #27ae60; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Hind Siliguri', sans-serif; }
+        body { background: var(--bg); display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 15px; }
+        .auth-card { background: var(--white); padding: 25px; border-radius: 20px; width: 100%; max-width: 420px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .auth-title { text-align: center; color: var(--primary); margin-bottom: 20px; font-size: 22px; font-weight: 700; }
+        .auth-subtitle { text-align: center; color: #666; font-size: 13px; margin-bottom: 20px; }
+        
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; font-size: 13px; margin-bottom: 5px; font-weight: 600; color: #444; }
+        .form-group input { width: 100%; padding: 12px; border: 1.5px solid #ddd; border-radius: 10px; outline: none; font-size: 14px; transition: 0.3s; }
+        .form-group input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,128,128,0.1); }
+        .form-group input.error { border-color: var(--error); }
+        
+        .btn { width: 100%; padding: 13px; background: var(--primary); color: white; border: none; border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 15px; margin-top: 8px; transition: 0.3s; }
+        .btn:hover { background: var(--secondary); }
+        .btn:disabled { background: #ccc; cursor: not-allowed; }
+        .btn-outline { background: transparent; border: 2px solid var(--primary); color: var(--primary); }
+        .btn-outline:hover { background: var(--primary); color: white; }
+        
+        .toggle-method { text-align: center; margin: 15px 0; font-size: 13px; color: #666; }
+        .toggle-method a { color: var(--primary); font-weight: 600; text-decoration: none; cursor: pointer; }
+        
+        #recaptcha-container { margin: 10px 0; min-height: 60px; }
+        .loader { display: none; text-align: center; margin: 10px 0; color: var(--primary); font-weight: 600; font-size: 14px; }
+        .message { padding: 10px; border-radius: 8px; margin: 10px 0; font-size: 13px; display: none; }
+        .message.success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .message.error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        
+        .auth-footer { text-align: center; margin-top: 20px; font-size: 13px; color: #666; }
+        .auth-footer a { color: var(--primary); font-weight: 600; text-decoration: none; }
+        
+        .step { display: none; }
+        .step.active { display: block; }
+        
+        @media (max-width: 480px) {
+            .auth-card { padding: 20px; border-radius: 16px; }
+            .auth-title { font-size: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="auth-card">
+    <div class="auth-title">🎉 দেশCash অ্যাকাউন্ট খুলুন</div>
+    <p class="auth-subtitle">আপনার মোবাইল বা ইমেইল দিয়ে নিরাপদ রেজিস্ট্রেশন করুন</p>
+    
+    <div id="reg-message" class="message"></div>
+    
+    <!-- ইমেইল রেজিস্ট্রেশন ফর্ম -->
+    <div id="email-register-step" class="step active">
+        <div class="form-group">
+            <label><i class="fas fa-user"></i> আপনার পুরো নাম</label>
+            <input type="text" id="reg-name" placeholder="যেমন: রহিম আহমেদ">
+        </div>
+        <div class="form-group">
+            <label><i class="fas fa-envelope"></i> ইমেইল এড্রেস</label>
+            <input type="email" id="reg-email" placeholder="youremail@example.com">
+        </div>
+        <div class="form-group">
+            <label><i class="fas fa-lock"></i> পাসওয়ার্ড (কমপক্ষে ৬ ক্যারেক্টার)</label>
+            <input type="password" id="reg-password" placeholder="••••••••" minlength="6">
+        </div>
+        <div class="form-group">
+            <label><i class="fas fa-key"></i> ৪ ডিজিট পিন সেট করুন (লেনদেনের জন্য)</label>
+            <input type="password" id="reg-pin" maxlength="4" placeholder="••••" pattern="\d{4}">
+        </div>
+        <button class="btn" id="email-register-btn" onclick="handleEmailRegister()">
+            <i class="fas fa-user-plus"></i> ইমেইল দিয়ে রেজিস্ট্রেশন করুন
+        </button>
+        
+        <div class="toggle-method">
+            অথবা <a onclick="toggleToPhone()">📱 মোবাইল নাম্বার দিয়ে রেজিস্ট্রেশন করুন</a>
+        </div>
+    </div>
+    
+    <!-- ফোন রেজিস্ট্রেশন ফর্ম (Step 1) -->
+    <div id="phone-register-step1" class="step">
+        <div class="form-group">
+            <label><i class="fas fa-user"></i> আপনার পুরো নাম</label>
+            <input type="text" id="reg-name-phone" placeholder="যেমন: রহিম আহমেদ">
+        </div>
+        <div class="form-group">
+            <label><i class="fas fa-phone"></i> মোবাইল নাম্বার (কোডসহ)</label>
+            <input type="tel" id="reg-phone" value="+8801" placeholder="+88017XXXXXXXX">
+        </div>
+        <div class="form-group">
+            <label><i class="fas fa-key"></i> ৪ ডিজিট পিন সেট করুন</label>
+            <input type="password" id="reg-pin-phone" maxlength="4" placeholder="••••">
+        </div>
+        <div id="recaptcha-container"></div>
+        <button class="btn" id="send-otp-btn" onclick="handleSendOTP()">
+            <i class="fas fa-paper-plane"></i> ওটিপি পাঠান
+        </button>
+        
+        <div class="toggle-method">
+            <a onclick="toggleToEmail()">✉️ ইমেইল দিয়ে রেজিস্ট্রেশন করুন</a>
+        </div>
+    </div>
+    
+    <!-- ফোন ওটিপি ভেরিফিকেশন (Step 2) -->
+    <div id="phone-register-step2" class="step">
+        <p style="text-align:center; margin-bottom:15px; font-size:14px;">
+            <strong id="otp-phone-display"></strong> এ ওটিপি পাঠানো হয়েছে
+        </p>
+        <div class="form-group">
+            <label><i class="fas fa-shield-alt"></i> ৬ ডিজিটের ওটিপি কোড</label>
+            <input type="number" id="reg-otp" placeholder="XXXXXX" style="text-align:center; font-size:18px; letter-spacing:5px;">
+        </div>
+        <button class="btn" onclick="handleVerifyOTP()">
+            <i class="fas fa-check-circle"></i> রেজিস্ট্রেশন সম্পন্ন করুন
+        </button>
+        <button class="btn btn-outline" onclick="resendOTP()" style="margin-top:10px;">
+            <i class="fas fa-redo"></i> ওটিপি রিসেন্ড করুন
+        </button>
+    </div>
+    
+    <div class="loader" id="reg-loader"><i class="fas fa-spinner fa-spin"></i> প্রসেসিং হচ্ছে...</div>
+    
+    <div class="auth-footer">
+        আগে থেকেই অ্যাকাউন্ট আছে? <a href="login.html">🔐 লগইন করুন</a>
+    </div>
+</div>
+
+<!-- Firebase Scripts -->
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+
+<script>
+// Firebase Config
+const firebaseConfig = {
+    apiKey: "AIzaSyBWyJ6pj_86M_Rgorjb2_LFuSxulxfNHAs",
+    authDomain: "deshcash.firebaseapp.com",
+    databaseURL: "https://deshcash-default-rtdb.firebaseio.com",
+    projectId: "deshcash",
+    storageBucket: "deshcash.appspot.com",
+    appId: "1:835992747683:android:9d8ba9f9b9fbb449b28916"
+};
+
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.database();
+
+// ✅ ফিক্সড ফাংশন: ডোমেইন অটো-ডিটেক্ট করবে
+function getBaseUrl() {
+    const host = window.location.hostname;
+    if (host === 'localhost' || host === '127.0.0.1' || host === '') return 'http://localhost:5000';
+    return 'https://deshcash.page.gd';
+}
+
+let confirmationResult = null;
+let phoneForOTP = null;
+let pinForPhone = null;
+let nameForPhone = null;
+
+// পেজ টগল ফাংশন
+function toggleToPhone() {
+    document.querySelectorAll('.step').forEach(el => el.classList.remove('active'));
+    document.getElementById('phone-register-step1').classList.add('active');
+    hideMessage();
+}
+
+function toggleToEmail() {
+    document.querySelectorAll('.step').forEach(el => el.classList.remove('active'));
+    document.getElementById('email-register-step').classList.add('active');
+    hideMessage();
+}
+
+function showMessage(text, type) {
+    const msg = document.getElementById('reg-message');
+    msg.textContent = text;
+    msg.className = `message ${type}`;
+    msg.style.display = 'block';
+}
+
+function hideMessage() {
+    document.getElementById('reg-message').style.display = 'none';
+}
+
+function showLoader(show) {
+    document.getElementById('reg-loader').style.display = show ? 'block' : 'none';
+}
+
+// ========== ইমেইল রেজিস্ট্রেশন ==========
+async function handleEmailRegister() {
+    const name = document.getElementById('reg-name').value.trim();
+    const email = document.getElementById('reg-email').value.trim();
+    const password = document.getElementById('reg-password').value;
+    const pin = document.getElementById('reg-pin').value;
+    
+    if (name.length < 3) { showMessage("দয়া করে সঠিক নাম লিখুন", "error"); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showMessage("সঠিক ইমেইল এড্রেস দিন", "error"); return; }
+    if (password.length < 6) { showMessage("পাসওয়ার্ড কমপক্ষে ৬ ক্যারেক্টার হতে হবে", "error"); return; }
+    if (!/^\d{4}$/.test(pin)) { showMessage("৪ ডিজিটের সংখ্যা পিন দিন", "error"); return; }
+    
+    showLoader(true);
+    hideMessage();
+    
+    try {
+        const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+        const user = userCredential.user;
+        
+        // ✅ ইমেইল ভেরিফিকেশন লিংক (ডোমেইন ফিক্সড)
+        await user.sendEmailVerification({
+            url: getBaseUrl() + "/Home.html",
+            handleCodeInApp: false
+        });
+        
+        await db.ref('users/' + user.uid).set({
+            name: name,
+            email: email,
+            phone: null,
+            pin: pin,
+            balance: 20,
+            isEmailVerified: false,
+            isPhoneVerified: false,
+            createdAt: new Date().toISOString(),
+            lastLogin: new Date().toISOString()
+        });
+        
+        showMessage("✅ রেজিস্ট্রেশন সফল! ইমেইল ভেরিফিকেশন লিংক পাঠানো হয়েছে।", "success");
+        
+        setTimeout(() => { window.location.href = "login.html"; }, 3000);
+        
+    } catch (error) {
+        let msg = "রেজিস্ট্রেশনে সমস্যা হয়েছে: ";
+        if (error.code === 'auth/email-already-in-use') msg += "এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট আছে।";
+        else if (error.code === 'auth/invalid-email') msg += "অবৈধ ইমেইল এড্রেস।";
+        else if (error.code === 'auth/weak-password') msg += "পাসওয়ার্ড খুব দুর্বল।";
+        else msg += error.message;
+        showMessage(msg, "error");
+    } finally {
+        showLoader(false);
+    }
+}
+
+// ========== ফোন রেজিস্ট্রেশন - ওটিপি পাঠানো ==========
+async function handleSendOTP() {
+    const name = document.getElementById('reg-name-phone').value.trim();
+    const phone = document.getElementById('reg-phone').value.trim();
+    const pin = document.getElementById('reg-pin-phone').value;
+    
+    if (name.length < 3) { showMessage("দয়া করে সঠিক নাম লিখুন", "error"); return; }
+    if (!phone.startsWith("+8801") || phone.length < 14) { showMessage("সঠিক মোবাইল নাম্বার দিন", "error"); return; }
+    if (!/^\d{4}$/.test(pin)) { showMessage("৪ ডিজিটের পিন দিন", "error"); return; }
+    
+    showLoader(true);
+    hideMessage();
+    
+    try {
+        if (window.recaptchaVerifier) window.recaptchaVerifier.clear();
+        window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', {
+            'size': 'invisible',
+            'callback': () => {}
+        });
+        
+        confirmationResult = await auth.signInWithPhoneNumber(phone, window.recaptchaVerifier);
+        
+        phoneForOTP = phone;
+        pinForPhone = pin;
+        nameForPhone = name;
+        
+        document.getElementById('otp-phone-display').textContent = phone;
+        document.getElementById('phone-register-step1').classList.remove('active');
+        document.getElementById('phone-register-step2').classList.add('active');
+        
+        showMessage("✅ ওটিপি পাঠানো হয়েছে!", "success");
+    } catch (error) {
+        showMessage("ওটিপি পাঠাতে সমস্যা: " + error.message, "error");
+        if (window.recaptchaVerifier) {
+            window.recaptchaVerifier.render().then(widgetId => grecaptcha.reset(widgetId));
+        }
+    } finally {
+        showLoader(false);
+        document.getElementById('send-otp-btn').disabled = false;
+    }
+}
+
+// ========== ওটিপি ভেরিফাই এবং রেজিস্ট্রেশন কমপ্লিট ==========
+async function handleVerifyOTP() {
+    const otp = document.getElementById('reg-otp').value.trim();
+    if (otp.length !== 6) { showMessage("৬ ডিজিটের ওটিপি দিন", "error"); return; }
+    
+    showLoader(true);
+    hideMessage();
+    
+    try {
+        const result = await confirmationResult.confirm(otp);
+        const user = result.user;
+        
+        await db.ref('users/' + user.uid).set({
+            name: nameForPhone,
+            email: null,
+            phone: phoneForOTP,
+            pin: pinForPhone,
+            balance: 20,
+            isEmailVerified: false,
+            isPhoneVerified: true,
+            createdAt: new Date().toISOString(),
+            lastLogin: new Date().toISOString()
+        });
+        
+        showMessage("✅ রেজিস্ট্রেশন সফল! হোম পেজে নিয়ে যাওয়া হচ্ছে...", "success");
+        localStorage.setItem('loggedInUser', user.uid);
+        
+        setTimeout(() => { window.location.href = "Home.html"; }, 2000);
+    } catch (error) {
+        showMessage("ভুল ওটিপি! আবার চেষ্টা করুন।", "error");
+    } finally {
+        showLoader(false);
+    }
+}
+
+// ওটিপি রিসেন্ড
+async function resendOTP() {
+    if (!phoneForOTP) return;
+    document.getElementById('send-otp-btn').disabled = true;
+    showMessage("ওটিপি রিসেন্ড হচ্ছে...", "success");
+    await handleSendOTP();
+}
+
+// অটো লগইন চেক
+auth.onAuthStateChanged(user => {
+    if (user && localStorage.getItem('loggedInUser') === user.uid) {
+        if (user.email && !user.emailVerified) {
+            // ভেরিফাই না হওয়া পর্যন্ত হোমে যেতে দেবেন না
+        }
+    }
+});
+</script>
+
+</body>
+</html>

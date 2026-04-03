@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>দেশCash - টাকা পাঠান</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* একই স্টাইল add-money.html এর মতো */
+        :root { --primary: #008080; --bg: #f5f6fa; --white: #fff; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Hind Siliguri', sans-serif; }
+        body { background: var(--bg); padding: 20px; }
+        .card { background: var(--white); padding: 20px; border-radius: 16px; max-width: 420px; margin: 0 auto; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        h2 { color: var(--primary); margin-bottom: 15px; text-align: center; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 13px; margin-bottom: 5px; font-weight: 600; color: #444; }
+        .form-group input { width: 100%; padding: 12px; border: 1.5px solid #ddd; border-radius: 10px; font-size: 14px; }
+        .btn { width: 100%; padding: 13px; background: var(--primary); color: white; border: none; border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 15px; }
+        .btn:disabled { background: #ccc; }
+        .back { text-align: center; margin-top: 15px; }
+        .back a { color: var(--primary); text-decoration: none; font-weight: 600; }
+        .msg { padding: 10px; border-radius: 8px; margin-bottom: 15px; display: none; font-size: 13px; }
+        .msg.success { background: #d4edda; color: #155724; }
+        .msg.error { background: #f8d7da; color: #721c24; }
+        .loader { text-align: center; color: var(--primary); display: none; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h2>💸 টাকা পাঠান</h2>
+    <div id="msg" class="msg"></div>
+    <div class="form-group"><label>প্রাপকের নাম্বার</label><input type="tel" id="receiver" placeholder="+8801XXXXXXXXX"></div>
+    <div class="form-group"><label>পরিমাণ (৳)</label><input type="number" id="amount" placeholder="যেমন: 200" min="20"></div>
+    <div class="form-group"><label>আপনার ৪ ডিজিট পিন</label><input type="password" id="pin" maxlength="4" placeholder="••••"></div>
+    <button class="btn" id="submit-btn" onclick="handleSend()">✅ পাঠান</button>
+    <div class="loader" id="loader"><i class="fas fa-spinner fa-spin"></i> প্রসেসিং...</div>
+    <div class="back"><a href="Home.html">← হোমে ফিরুন</a></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig = { apiKey: "AIzaSyBWyJ6pj_86M_Rgorjb2_LFuSxulxfNHAs", authDomain: "deshcash.firebaseapp.com", databaseURL: "https://deshcash-default-rtdb.firebaseio.com", projectId: "deshcash", storageBucket: "deshcash.appspot.com", appId: "1:835992747683:android:9d8ba9f9b9fbb449b28916" };
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.database();
+
+async function handleSend() {
+    const receiver = document.getElementById('receiver').value.trim();
+    const amount = parseFloat(document.getElementById('amount').value);
+    const pin = document.getElementById('pin').value;
+    const user = auth.currentUser;
+    if (!user) return window.location.href = "login.html";
+    if (!receiver.startsWith("+8801") || amount < 20 || !/^\d{4}$/.test(pin)) {
+        showMessage("সঠিক নাম্বার, ন্যূনতম ৳২০ এবং ৪ ডিজিট পিন দিন", "error"); return;
+    }
+
+    document.getElementById('submit-btn').disabled = true;
+    document.getElementById('loader').style.display = 'block';
+
+    try {
+        const userData = await db.ref(`users/${user.uid}`).once('value');
+        if (!userData.exists()) throw new Error("ইউজার ডাটা নেই");
+        const data = userData.val();
+        if (data.pin !== pin) throw new Error("পিন ভুল");
+        if (data.balance < amount) throw new Error("অপর্যাপ্ত ব্যালেন্স");
+
+        const newBalance = data.balance - amount;
+        const txId = db.ref('transactions').push().key;
+        await db.ref().update({
+            [`users/${user.uid}/balance`]: newBalance,
+            [`transactions/${user.uid}/${txId}`]: {
+                type: 'send', amount, details: `Sent to ${receiver}`,
+                status: 'success', timestamp: new Date().toISOString()
+            }
+        });
+        showMessage("✅ টাকা সফলভাবে পাঠানো হয়েছে!", "success");
+        setTimeout(() => window.location.href = "Home.html", 1500);
+    } catch (e) {
+        showMessage(e.message, "error");
+    } finally {
+        document.getElementById('submit-btn').disabled = false;
+        document.getElementById('loader').style.display = 'none';
+    }
+}
+function showMessage(t, type) {
+    const m = document.getElementById('msg'); m.textContent = t; m.className = `msg ${type}`; m.style.display = 'block';
+    setTimeout(() => m.style.display = 'none', 5000);
+}
+</script>
+</body>
+</html>

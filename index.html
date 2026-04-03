@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>দেশCash</title>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body{display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#f5f6fa;font-family:'Hind Siliguri',sans-serif}
+        .loader{text-align:center;color:#008080}
+        .loader i{font-size:32px;margin-bottom:15px;display:block;animation:spin 1s linear infinite}
+        @keyframes spin{100%{transform:rotate(360deg)}}
+    </style>
+</head>
+<body>
+    <div class="loader">
+        <i class="fas fa-circle-notch"></i>
+        <p>অ্যাপ লোড হচ্ছে...</p>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBWyJ6pj_86M_Rgorjb2_LFuSxulxfNHAs",
+            authDomain: "deshcash.firebaseapp.com",
+            databaseURL: "https://deshcash-default-rtdb.firebaseio.com",
+            projectId: "deshcash",
+            storageBucket: "deshcash.appspot.com",
+            appId: "1:835992747683:android:9d8ba9f9b9fbb449b28916"
+        };
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+
+        auth.onAuthStateChanged(user => {
+            const savedUid = localStorage.getItem('loggedInUser');
+            if (user && user.uid === savedUid) {
+                window.location.href = "Home.html";
+            } else {
+                localStorage.removeItem('loggedInUser');
+                window.location.href = "login.html";
+            }
+        });
+    </script>
+</body>
+</html>

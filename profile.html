@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>দেশCash - প্রোফাইল</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root{--primary:#008080;--bg:#f5f6fa;--white:#fff;--shadow:0 4px 12px rgba(0,0,0,0.08)}
+        *{margin:0;padding:0;box-sizing:border-box;font-family:'Hind Siliguri',sans-serif}
+        body{background:var(--bg);padding:20px;min-height:100vh}
+        .container{max-width:420px;margin:0 auto}
+        .header{display:flex;align-items:center;margin-bottom:20px}
+        .header h2{color:var(--primary);font-size:20px;margin-left:10px}
+        .back-btn{background:none;border:none;color:var(--primary);font-size:20px;cursor:pointer}
+        .card{background:var(--white);padding:20px;border-radius:16px;margin-bottom:15px;box-shadow:var(--shadow)}
+        .profile-top{text-align:center;margin-bottom:15px}
+        .avatar{width:80px;height:80px;background:var(--primary);border-radius:50%;color:white;display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 10px;font-weight:700}
+        .badge{display:inline-block;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600;margin-top:5px}
+        .badge.verified{background:#27ae60;color:white}
+        .badge.unverified{background:#f39c12;color:white}
+        .info-row{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #eee;font-size:14px}
+        .info-row:last-child{border:none}
+        .info-label{color:#666}
+        .info-value{font-weight:600;color:#333;text-align:right}
+        .btn{width:100%;padding:12px;background:var(--primary);color:white;border:none;border-radius:10px;font-weight:600;cursor:pointer;font-size:14px;margin-top:10px}
+        .btn-outline{background:transparent;border:2px solid var(--primary);color:var(--primary)}
+        .btn-danger{background:#e74c3c}
+        .edit-form{display:none}
+        .edit-form.active{display:block}
+        .form-group{margin-bottom:12px}
+        .form-group label{display:block;font-size:12px;margin-bottom:4px;color:#555;font-weight:600}
+        .form-group input{width:100%;padding:10px;border:1.5px solid #ddd;border-radius:8px;font-size:14px}
+        .msg{padding:10px;border-radius:8px;margin-bottom:10px;display:none;font-size:13px}
+        .msg.success{background:#d4edda;color:#155724}
+        .msg.error{background:#f8d7da;color:#721c24}
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <button class="back-btn" onclick="window.location.href='Home.html'"><i class="fas fa-arrow-left"></i></button>
+        <h2>👤 প্রোফাইল</h2>
+    </div>
+
+    <div class="card">
+        <div class="profile-top">
+            <div class="avatar" id="avatar">আ</div>
+            <h3 id="display-name">লোড হচ্ছে...</h3>
+            <span class="badge unverified" id="verify-badge">অভেরিফাইড</span>
+        </div>
+        <div id="msg" class="msg"></div>
+        
+        <div class="view-mode">
+            <div class="info-row"><span class="info-label">ইমেইল</span><span class="info-value" id="p-email">-</span></div>
+            <div class="info-row"><span class="info-label">মোবাইল</span><span class="info-value" id="p-phone">-</span></div>
+            <div class="info-row"><span class="info-label">যোগদানের তারিখ</span><span class="info-value" id="p-joined">-</span></div>
+            <button class="btn btn-outline" onclick="toggleEdit()"><i class="fas fa-pen"></i> প্রোফাইল এডিট করুন</button>
+        </div>
+
+        <div class="edit-form" id="edit-form">
+            <div class="form-group"><label>নাম</label><input type="text" id="edit-name"></div>
+            <div class="form-group"><label>ইমেইল</label><input type="email" id="edit-email" disabled style="background:#f0f0f0"></div>
+            <div class="form-group"><label>মোবাইল</label><input type="tel" id="edit-phone" disabled style="background:#f0f0f0"></div>
+            <button class="btn" onclick="saveProfile()"><i class="fas fa-save"></i> সেভ করুন</button>
+            <button class="btn btn-outline" onclick="toggleEdit()" style="margin-top:8px">বাতিল</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3 style="font-size:16px;margin-bottom:10px;color:#333">🔐 নিরাপত্তা ও সেটিংস</h3>
+        <button class="btn btn-outline" onclick="window.location.href='login.html?reset=true'" style="margin-bottom:8px"><i class="fas fa-lock"></i> পাসওয়ার্ড চেঞ্জ করুন</button>
+        <button class="btn btn-outline" onclick="changePinModal()"><i class="fas fa-key"></i> লেনদেন পিন চেঞ্জ</button>
+        <button class="btn btn-danger" onclick="handleLogout()"><i class="fas fa-sign-out-alt"></i> লগআউট</button>
+    </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig = { apiKey:"AIzaSyBWyJ6pj_86M_Rgorjb2_LFuSxulxfNHAs", authDomain:"deshcash.firebaseapp.com", databaseURL:"https://deshcash-default-rtdb.firebaseio.com", projectId:"deshcash", storageBucket:"deshcash.appspot.com", appId:"1:835992747683:android:9d8ba9f9b9fbb449b28916" };
+if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth(), db = firebase.database();
+
+let currentUser = null;
+
+auth.onAuthStateChanged(async user => {
+    if(!user || localStorage.getItem('loggedInUser')!==user.uid) return window.location.href="login.html";
+    currentUser = user;
+    db.ref(`users/${user.uid}`).on('value', snap => {
+        const d = snap.val(); if(!d) return;
+        document.getElementById('avatar').textContent = d.name.charAt(0).toUpperCase();
+        document.getElementById('display-name').textContent = d.name;
+        document.getElementById('p-email').textContent = d.email || "নেই";
+        document.getElementById('p-phone').textContent = d.phone || "নেই";
+        document.getElementById('p-joined').textContent = new Date(d.createdAt).toLocaleDateString('bn-BD');
+        
+        const vBadge = document.getElementById('verify-badge');
+        if(user.email && user.emailVerified){ vBadge.textContent="✅ ভেরিফাইড"; vBadge.className="badge verified"; }
+        else { vBadge.textContent="⚠️ অভেরিফাইড"; vBadge.className="badge unverified"; }
+    });
+});
+
+function toggleEdit(){
+    const form = document.getElementById('edit-form');
+    const view = document.querySelector('.view-mode');
+    if(form.classList.contains('active')){
+        form.classList.remove('active'); view.style.display='block';
+    } else {
+        form.classList.add('active'); view.style.display='none';
+        db.ref(`users/${currentUser.uid}`).once('value').then(s=>{
+            const d=s.val();
+            document.getElementById('edit-name').value = d.name;
+            document.getElementById('edit-email').value = d.email||"";
+            document.getElementById('edit-phone').value = d.phone||"";
+        });
+    }
+}
+
+async function saveProfile(){
+    const name = document.getElementById('edit-name').value.trim();
+    if(name.length<2) return showMsg("নাম কমপক্ষে ২ ক্যারেক্টার হতে হবে","error");
+    try{
+        await db.ref(`users/${currentUser.uid}/name`).set(name);
+        showMsg("✅ প্রোফাইল আপডেট হয়েছে","success");
+        setTimeout(()=>toggleEdit(),1000);
+    }catch(e){ showMsg(e.message,"error"); }
+}
+
+function showMsg(t,type){ const m=document.getElementById('msg'); m.textContent=t; m.className=`msg ${type}`; m.style.display='block'; setTimeout(()=>m.style.display='none',3000); }
+
+function changePinModal(){ alert("পিন চেঞ্জ করার জন্য Home.html থেকে সেটিংস মেনু ব্যবহার করুন।"); }
+
+async function handleLogout(){
+    if(confirm("আপনি কি নিশ্চিত লগআউট করতে চান?")){
+        localStorage.removeItem('loggedInUser');
+        await auth.signOut();
+        window.location.href="login.html";
+    }
+}
+</script>
+</body>
+</html>

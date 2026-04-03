@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>দেশCash - লেনদেনের হিস্ট্রি</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #008080; --bg: #f5f6fa; --white: #fff; --shadow: 0 4px 12px rgba(0,0,0,0.08); --green: #27ae60; --red: #e74c3c; --gray: #888; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Hind Siliguri', sans-serif; }
+        body { background: var(--bg); padding: 15px; min-height: 100vh; }
+        .container { max-width: 420px; margin: 0 auto; }
+        .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; }
+        .header h2 { color: var(--primary); font-size: 18px; font-weight: 700; }
+        .back-btn, .refresh-btn { background: none; border: none; color: var(--primary); font-size: 18px; cursor: pointer; padding: 5px; }
+        
+        .filter-bar { display: flex; gap: 8px; margin-bottom: 15px; flex-wrap: wrap; }
+        .filter-btn { padding: 8px 12px; background: var(--white); border: 1px solid #ddd; border-radius: 20px; font-size: 12px; cursor: pointer; color: #555; transition: 0.2s; }
+        .filter-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .filter-btn:hover { background: #e8f5f5; }
+        
+        .tx-card { background: var(--white); padding: 14px; border-radius: 12px; margin-bottom: 10px; box-shadow: var(--shadow); display: flex; justify-content: space-between; align-items: center; transition: 0.2s; }
+        .tx-card:active { transform: scale(0.98); }
+        .tx-left { display: flex; align-items: center; gap: 12px; flex: 1; }
+        .tx-icon { width: 40px; height: 40px; background: #e8f5f5; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: var(--primary); font-size: 16px; flex-shrink: 0; }
+        .tx-info h4 { font-size: 14px; color: #333; margin-bottom: 3px; font-weight: 600; }
+        .tx-info p { font-size: 11px; color: var(--gray); }
+        .tx-right { text-align: right; }
+        .tx-amount { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+        .tx-amount.credit { color: var(--green); }
+        .tx-amount.debit { color: var(--red); }
+        .tx-status { font-size: 10px; padding: 3px 8px; border-radius: 6px; background: #eee; color: #666; display: inline-block; }
+        .tx-status.success { background: #d4edda; color: #155724; }
+        .tx-status.pending { background: #fff3cd; color: #856404; }
+        .tx-status.failed { background: #f8d7da; color: #721c24; }
+        
+        .empty-state { text-align: center; padding: 40px 20px; color: var(--gray); background: var(--white); border-radius: 12px; margin-top: 20px; }
+        .empty-state i { font-size: 36px; margin-bottom: 10px; display: block; opacity: 0.4; }
+        .loader { text-align: center; padding: 20px; color: var(--primary); font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <button class="back-btn" onclick="window.location.href='Home.html'"><i class="fas fa-arrow-left"></i></button>
+        <h2>📜 লেনদেনের হিস্ট্রি</h2>
+        <button class="refresh-btn" onclick="loadHistory()" title="রিফ্রেশ"><i class="fas fa-sync-alt"></i></button>
+    </div>
+
+    <div class="filter-bar">
+        <button class="filter-btn active" onclick="filterTx('all', this)">সব</button>
+        <button class="filter-btn" onclick="filterTx('add', this)">অ্যাড</button>
+        <button class="filter-btn" onclick="filterTx('send', this)">পাঠানো</button>
+        <button class="filter-btn" onclick="filterTx('recharge', this)">রিচার্জ</button>
+        <button class="filter-btn" onclick="filterTx('bill', this)">বিল</button>
+        <button class="filter-btn" onclick="filterTx('cashback', this)">ক্যাশব্যাক</button>
+    </div>
+
+    <div id="history-list">
+        <div class="loader"><i class="fas fa-circle-notch fa-spin"></i> লোড হচ্ছে...</div>
+    </div>
+</div>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+
+<script>
+// Firebase Config
+const firebaseConfig = {
+    apiKey: "AIzaSyBWyJ6pj_86M_Rgorjb2_LFuSxulxfNHAs",
+    authDomain: "deshcash.firebaseapp.com",
+    databaseURL: "https://deshcash-default-rtdb.firebaseio.com",
+    projectId: "deshcash",
+    storageBucket: "deshcash.appspot.com",
+    appId: "1:835992747683:android:9d8ba9f9b9fbb449b28916"
+};
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.database();
+
+let allTransactions = [];
+let currentFilter = 'all';
+
+// Auth Guard
+auth.onAuthStateChanged(user => {
+    if (!user || localStorage.getItem('loggedInUser') !== user.uid) {
+        window.location.href = "login.html";
+        return;
+    }
+    loadHistory();
+});
+
+// ডাটা লোড
+async function loadHistory() {
+    const user = auth.currentUser;
+    if (!user) return;
+    
+    document.getElementById('history-list').innerHTML = '<div class="loader"><i class="fas fa-circle-notch fa-spin"></i> লোড হচ্ছে...</div>';
+    
+    try {
+        const snapshot = await db.ref(`transactions/${user.uid}`).orderByChild('timestamp').once('value');
+        allTransactions = [];
+        
+        if (snapshot.exists()) {
+            snapshot.forEach(child => {
+                allTransactions.push({ key: child.key, ...child.val() });
+            });
+            // নতুন থেকে পুরনো ক্রমে সাজানো
+            allTransactions.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+        }
+        
+        renderTransactions();
+    } catch (error) {
+        console.error(error);
+        document.getElementById('history-list').innerHTML = `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>ডাটা লোড করতে সমস্যা হয়েছে। ইন্টারনেট চেক করুন।</p></div>`;
+    }
+}
+
+// ফিল্টার লজিক
+function filterTx(type, btn) {
+    currentFilter = type;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderTransactions();
+}
+
+// রেন্ডার ফাংশন
+function renderTransactions() {
+    const container = document.getElementById('history-list');
+    container.innerHTML = '';
+    
+    const filtered = currentFilter === 'all' ? allTransactions : allTransactions.filter(tx => tx.type === currentFilter);
+    
+    if (filtered.length === 0) {
+        container.innerHTML = `<div class="empty-state"><i class="fas fa-history"></i><p>কোনো লেনদেন পাওয়া যায়নি</p></div>`;
+        return;
+    }
+    
+    filtered.forEach(tx => {
+        const isCredit = tx.type === 'add' || tx.type === 'cashback';
+        const sign = isCredit ? '+' : '-';
+        const colorClass = isCredit ? 'credit' : 'debit';
+        const icon = getIcon(tx.type);
+        const status = tx.status || 'success';
+        
+        container.innerHTML += `
+            <div class="tx-card">
+                <div class="tx-left">
+                    <div class="tx-icon"><i class="fas ${icon}"></i></div>
+                    <div class="tx-info">
+                        <h4>${formatDetails(tx.details)}</h4>
+                        <p>${formatDate(tx.timestamp)}</p>
+                    </div>
+                </div>
+                <div class="tx-right">
+                    <div class="tx-amount ${colorClass}">${sign}৳${parseFloat(tx.amount || 0).toFixed(2)}</div>
+                    <span class="tx-status ${status}">${translateStatus(status)}</span>
+                </div>
+            </div>
+        `;
+    });
+}
+
+// হেল্পার ফাংশন
+function getIcon(type) {
+    const icons = {
+        add: 'fa-plus-circle', send: 'fa-arrow-up', recharge: 'fa-mobile-alt',
+        internet: 'fa-wifi', bill: 'fa-file-invoice-dollar', cashback: 'fa-gift'
+    };
+    return icons[type] || 'fa-exchange-alt';
+}
+
+function formatDetails(details) {
+    if (!details) return 'লেনদেন';
+    return details.length > 28 ? details.substring(0, 28) + '...' : details;
+}
+
+function formatDate(isoString) {
+    if (!isoString) return '-';
+    return new Date(isoString).toLocaleString('bn-BD', {
+        day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+    });
+}
+
+function translateStatus(status) {
+    const map = { success: '✅ সফল', pending: '⏳ পেন্ডিং', failed: '❌ ব্যর্থ' };
+    return map[status] || status;
+}
+</script>
+
+</body>
+</html>

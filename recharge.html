@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>দেশCash - <!-- PAGE_TITLE --></title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>/* add-money.html এর স্টাইল কপি করুন */</style>
+</head>
+<body>
+<div class="card">
+    <h2><!-- ICON --></h2>
+    <div id="msg" class="msg"></div>
+    <!-- এখানে আপনার ফর্ম বসান -->
+    <button class="btn" id="submit-btn" onclick="handleAction()">✅ কনফার্ম করুন</button>
+    <div class="loader" id="loader"><i class="fas fa-spinner fa-spin"></i> প্রসেসিং...</div>
+    <div class="back"><a href="Home.html">← হোমে ফিরুন</a></div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig={apiKey:"AIzaSyBWyJ6pj_86M_Rgorjb2_LFuSxulxfNHAs",authDomain:"deshcash.firebaseapp.com",databaseURL:"https://deshcash-default-rtdb.firebaseio.com",projectId:"deshcash",storageBucket:"deshcash.appspot.com",appId:"1:835992747683:android:9d8ba9f9b9fbb449b28916"};
+if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);const auth=firebase.auth(),db=firebase.database();
+async function handleAction(){/* লজিক এখানে */}
+</script>
+</body>
+</html>
